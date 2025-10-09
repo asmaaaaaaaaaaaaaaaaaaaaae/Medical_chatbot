@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedBot - Assistant Médical</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="landing-page" id="landingPage">
+        <div class="logo-container">
+            <div class="logo">
+                <i class="fas fa-user-md"></i>
+            </div>
+            <h1>MedBot.IA</h1>
+            <p class="subtitle">Découvrez la puissance des conseils médicaux avec notre chatbot<br>alimenté par l'IA (Retrieval-Augmented Generation)</p>
+        </div>
+        
+        <div class="features">
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-database" style="color: white;"></i>
+                </div>
+                <h3>Base de Données Vectorielle</h3>
+                <p>Les données proviennent de sources gouvernementales, garantissant précision et fiabilité.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-brain" style="color: white;"></i>
+                </div>
+                <h3>IA Générative</h3>
+                <p>L'intelligence artificielle améliore la précision des informations et fournit des réponses fiables en temps réel.</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">
+                    <i class="fas fa-comments" style="color: white;"></i>
+                </div>
+                <h3>Expérience Fluide</h3>
+                <p>Toutes vos informations centralisées dans un seul espace, pour une expérience claire et intuitive.</p>
+            </div>
+        </div>
+
+        <button class="start-btn" onclick="startChat()">
+            Commencer la Consultation
+            <i class="fas fa-arrow-down"></i>
+        </button>
+
+        <img src="{{ url_for('static', filename='images/doctor-bg.jpg') }}" alt="Docteur" class="doctor-image">
+    </div>
+
+    <div class="chat-container" id="chatContainer">
+        <div class="chat-header">
+            <div class="chat-header-info">
+                <div class="bot-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="bot-info">
+                    <h2>Assistant RAG</h2>
+                    <div class="bot-status">
+                        <span class="status-dot"></span>
+                        En ligne • Prêt à répondre
+                    </div>
+                </div>
+            </div>
+            <button class="back-btn" onclick="backToHome()">
+                <i class="fas fa-arrow-left"></i> Retour
+            </button>
+        </div>
+
+        <div class="chat-messages" id="chatMessages">
+            <div class="message bot">
+                <div class="message-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="message-content">
+                    <div>Bonjour! Je suis MedBot, votre assistant médical virtuel. Je suis ici pour vous fournir des informations médicales précises et fiables. Comment puis-je vous aider aujourd'hui?</div>
+                    <span class="message-time" id="welcomeTime"></span>
+                </div>
+            </div>
+            <div id="typingIndicator" class="message bot">
+                <div class="message-avatar">
+                    <i class="fas fa-robot"></i>
+                </div>
+                <div class="typing-indicator">
+                    <span></span><span></span><span></span>
+                </div>
+            </div>
+        </div>
+
+        <div class="chat-input-area">
+            <form id="messageForm" class="input-wrapper">
+                <input 
+                    type="text" 
+                    class="chat-input" 
+                    id="messageInput" 
+                    placeholder="Tapez votre message..."
+                    autocomplete="off"
+                    required
+                >
+                <button type="submit" class="send-btn" id="sendBtn">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function startChat() {
+            document.getElementById('landingPage').style.display = 'none';
+            document.getElementById('chatContainer').style.display = 'flex';
+            document.getElementById('chatContainer').style.flexDirection = 'column';
+            updateWelcomeTime();
+        }
+
+        function backToHome() {
+            document.getElementById('chatContainer').style.display = 'none';
+            document.getElementById('landingPage').style.display = 'block';
+        }
+
+        function updateWelcomeTime() {
+            const now = new Date();
+            const time = now.getHours().toString().padStart(2, '0') + ':' + 
+                        now.getMinutes().toString().padStart(2, '0');
+            document.getElementById('welcomeTime').textContent = time;
+        }
+
+        function getCurrentTime() {
+            const now = new Date();
+            return now.getHours().toString().padStart(2, '0') + ':' + 
+                   now.getMinutes().toString().padStart(2, '0');
+        }
+
+        function scrollToBottom() {
+            const chatMessages = document.getElementById('chatMessages');
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+
+        document.getElementById('messageForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            const sendBtn = document.getElementById('sendBtn');
+            
+            if (message === '') return;
+            
+            const time = getCurrentTime();
+            const chatMessages = document.getElementById('chatMessages');
+            const typingIndicator = document.getElementById('typingIndicator');
+            
+            const userMessage = `
+                <div class="message user">
+                    <div class="message-content">
+                        <div>${message}</div>
+                        <span class="message-time">${time}</span>
+                    </div>
+                    <div class="message-avatar">
+                        <i class="fas fa-user"></i>
+                    </div>
+                </div>
+            `;
+            
+            typingIndicator.insertAdjacentHTML('beforebegin', userMessage);
+            input.value = '';
+            scrollToBottom();
+            
+            // Désactiver le bouton d'envoi
+            sendBtn.disabled = true;
+            input.disabled = true;
+            
+            // Afficher l'indicateur de frappe
+            typingIndicator.querySelector('.typing-indicator').style.display = 'block';
+            scrollToBottom();
+            
+            // Envoyer la requête au serveur Flask
+            const formData = new FormData();
+            formData.append('msg', message);
+            
+            fetch('/get', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.text())
+            .then(data => {
+                const botTime = getCurrentTime();
+                
+                const botMessage = `
+                    <div class="message bot">
+                        <div class="message-avatar">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="message-content">
+                            <div>${data}</div>
+                            <span class="message-time">${botTime}</span>
+                        </div>
+                    </div>
+                `;
+                
+                typingIndicator.querySelector('.typing-indicator').style.display = 'none';
+                typingIndicator.insertAdjacentHTML('beforebegin', botMessage);
+                scrollToBottom();
+                
+                // Réactiver le bouton d'envoi
+                sendBtn.disabled = false;
+                input.disabled = false;
+                input.focus();
+            })
+            .catch(error => {
+                console.error('Erreur:', error);
+                const botTime = getCurrentTime();
+                
+                const errorMessage = `
+                    <div class="message bot">
+                        <div class="message-avatar">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="message-content">
+                            <div>Désolé, une erreur s'est produite. Veuillez réessayer.</div>
+                            <span class="message-time">${botTime}</span>
+                        </div>
+                    </div>
+                `;
+                
+                typingIndicator.querySelector('.typing-indicator').style.display = 'none';
+                typingIndicator.insertAdjacentHTML('beforebegin', errorMessage);
+                scrollToBottom();
+                
+                // Réactiver le bouton d'envoi
+                sendBtn.disabled = false;
+                input.disabled = false;
+                input.focus();
+            });
+        });
+    </script>
+</body>
+</html>
